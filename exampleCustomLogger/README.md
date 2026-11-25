@@ -42,44 +42,26 @@ If external storage is unavailable the file is written to the app's internal `fi
 
 ### Streaming logs to a websocket
 
-The log file is always written. To also stream the logs live, run a websocket server on your computer, expose it with ngrok, and build the app with the public `wss://` URL. If `logServerUrl` is empty, the app does not create the websocket writer and nothing is streamed.
+The log file is always written. To also stream the logs live, run the websocket server in [`websocketServer`](websocketServer), which exposes itself with ngrok and build the app with the `wss://` URL it prints. If `logServerUrl` is empty, the app does not create the websocket writer and nothing is streamed.
 
-#### 1. WebSocket Server Setup
+#### 1. Start the server
 
-Any websocket server that accepts text messages works. Here is a minimal Node.js implementation:
+You need [Node.js](https://nodejs.org) 18 or later and a free [ngrok](https://ngrok.com) account. Copy your authtoken from the [ngrok dashboard](https://dashboard.ngrok.com/get-started/your-authtoken), then run:
 
-##### 1.1 Initialize the project and install the library:
-```bash
-npm init -y
-npm install ws
-```
+    cd exampleCustomLogger/websocketServer
+    npm install
+    NGROK_AUTHTOKEN=<your authtoken> npm start
 
-##### 1.2 Create a file named `log-server.js` and paste the following code:
-```javascript
-const { WebSocketServer } = require('ws');
-const wss = new WebSocketServer({ port: 8080 });
+The server prints each log line it receives as-is, and prints status messages (such as when a client connects) to stderr. It opens the tunnel and prints the URL to use:
 
-wss.on('connection', (socket) => {
-  socket.on('message', (line) => console.log(line.toString()));
-});
-```
+    Tunnel open. Add this to local.properties:
+      logServerUrl=wss://abc123.ngrok.app
 
-##### 1.3 Start the server:
-```bash
-node log-server.js
-```
+Without `NGROK_AUTHTOKEN` the server only listens locally on port 8080 (set `PORT` to change it).
 
-#### 2. Expose it with ngrok
+#### 2. Build the app with the URL
 
-Install [ngrok](https://ngrok.com) and forward the port:
-
-    ngrok http 8080
-
-Copy the host from the `Forwarding` line of ngrok's output (for example `abc123.ngrok.app`).
-
-#### 3. Build the app with the URL
-
-Set `logServerUrl` to that host with the `wss://` scheme, either in `local.properties`:
+Set `logServerUrl` to the URL the server printed, either in `local.properties`:
 
     logServerUrl=wss://abc123.ngrok.app
 
@@ -87,11 +69,12 @@ or on the command line, which overrides `local.properties`:
 
     ./gradlew :exampleCustomLogger:installDebug -PlogServerUrl=wss://abc123.ngrok.app
 
-The URL is compiled into the app, so rebuild and reinstall after changing it. Run the app and make a call. Each SDK log line appears in the terminal running `log-server.js`, in the same format as the file.
+The URL is compiled into the app, so rebuild and reinstall after changing it. The URL changes every time the server restarts, unless you use a reserved ngrok domain. Run the app and make a call. Each SDK log line appears in the terminal running the server, in the same format as the file.
 
 #### Notes
 
-- Logs can contain call details. Keep the tunnel running only while you are debugging.
+- With `SIGNALING` at `ALL`, the streamed logs contain each SIP message in full, including the `X-Twilio-AccessToken` header of the INVITE, so the stream carries a live access token as well as call details. Anyone who can reach the tunnel URL or read the server's output can see it.
+- Keep the tunnel running only while you are debugging, and use a short-lived access token.
 
 ### Choosing what is logged
 
@@ -101,4 +84,4 @@ The logger only receives the messages that pass the SDK's log level. `CustomLogg
     Voice.setModuleLogLevel(LogModule.SIGNALING, LogLevel.ALL);
     Voice.setModuleLogLevel(LogModule.WEBRTC, LogLevel.ALL);
 
-Lower these levels to log less. The log file is not encrypted and can contain call details, so do not ship an app that writes verbose logs without deciding who may read them.
+Lower these levels to log less. With `SIGNALING` at `ALL`, the SDK logs each SIP message in full, including the `X-Twilio-AccessToken` header of the INVITE, so the log file holds a live access token as well as call details. The file is not encrypted, and on Android 9 (the minSdk) other apps with storage permission can read the app's external files directory where it is stored. Do not ship an app that writes verbose logs without deciding who may read them.

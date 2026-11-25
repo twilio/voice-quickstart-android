@@ -1,0 +1,17 @@
+{
+  "name": "custom-logger-websocket-server",
+  "version": "1.0.0",
+  "description": "Receives log lines streamed by the exampleCustomLogger app and prints them",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@ngrok/ngrok": "^1.8.0",
+    "ws": "^8.23.0"
+  }
+}
