@@ -6,18 +6,18 @@ const port = Number(process.env.PORT) || 8080;
 const server = new WebSocketServer({ port });
 
 server.on('connection', (socket) => {
-  console.error('Client connected');
+  console.log('Client connected');
   socket.on('message', (line) => console.log(line.toString()));
   socket.on('close', () => console.error('Client disconnected'));
 });
 
-console.error(`Listening on ws://localhost:${port}`);
+console.log(`Listening on ws://localhost:${port}`);
 
 if (process.env.NGROK_AUTHTOKEN) {
   try {
     const listener = await ngrok.forward({ addr: port, authtoken_from_env: true });
     const url = listener.url().replace(/^https:/, 'wss:');
-    console.error(`Tunnel open. Add this to local.properties:\n  logServerUrl=${url}`);
+    console.log(`Tunnel open. Add this to local.properties:\n  logServerUrl=${url}`);
     process.on('SIGINT', async () => {
       await listener.close();
       process.exit(0);
