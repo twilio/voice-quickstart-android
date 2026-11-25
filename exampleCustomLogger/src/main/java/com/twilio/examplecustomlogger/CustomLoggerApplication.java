@@ -1,6 +1,7 @@
 package com.twilio.examplecustomlogger;
 
 import android.app.Application;
+import android.util.Log;
 import com.twilio.voice.LogLevel;
 import com.twilio.voice.LogModule;
 import com.twilio.voice.Voice;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class CustomLoggerApplication extends Application {
+    private static final String TAG = "CustomLoggerApp";
 
     @Override
     public void onCreate() {
@@ -23,7 +25,11 @@ public class CustomLoggerApplication extends Application {
         List<LogWriter> writers = new ArrayList<>();
         writers.add(new FileLogWriter(getLogFile()));
         if (!BuildConfig.LOG_SERVER_URL.isEmpty()) {
-            writers.add(new WebSocketLogWriter(BuildConfig.LOG_SERVER_URL));
+            try {
+                writers.add(new WebSocketLogWriter(BuildConfig.LOG_SERVER_URL));
+            } catch (IllegalArgumentException e) {
+                Log.w(TAG, "Ignoring invalid logServerUrl, expected wss://host: " + e.getMessage());
+            }
         }
         Voice.setLogger(new CustomLogger(writers));
     }

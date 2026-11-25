@@ -6,6 +6,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.concurrent.TimeUnit;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -17,7 +18,12 @@ public class WebSocketLogWriter implements LogWriter {
     private static final int MAX_PENDING_LINES = 1000;
     private static final long RECONNECT_DELAY_MS = 3000;
 
-    private final OkHttpClient client = new OkHttpClient();
+    private static final long PING_INTERVAL_SECONDS = 30;
+
+    private final OkHttpClient client =
+            new OkHttpClient.Builder()
+                    .pingInterval(PING_INTERVAL_SECONDS, TimeUnit.SECONDS)
+                    .build();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final String url;
     private final Deque<String> pending = new ArrayDeque<>();
@@ -31,8 +37,7 @@ public class WebSocketLogWriter implements LogWriter {
 
     @Override
     public synchronized void write(@NonNull String line) {
-        if (socket != null) {
-            socket.send(line);
+        if (socket != null && socket.send(line)) {
             return;
         }
         if (pending.size() == MAX_PENDING_LINES) {
@@ -56,9 +61,18 @@ public class WebSocketLogWriter implements LogWriter {
                             socket = ws;
                             String line;
                             while ((line = pending.pollFirst()) != null) {
-                                ws.send(line);
+                                if (!ws.send(line)) {
+                                    pending.addFirst(line);
+                                    break;
+                                }
                             }
                         }
+                    }
+
+                    @Override
+                    public void onClosing(@NonNull WebSocket ws, int code, @NonNull String reason) {
+                        // OkHttp only reports onClosed after our side closes too.
+                        ws.close(1000, null);
                     }
 
                     @Override

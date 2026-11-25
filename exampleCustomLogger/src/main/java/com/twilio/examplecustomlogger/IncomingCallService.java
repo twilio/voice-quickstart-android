@@ -10,6 +10,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.IntentCompat;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 import com.twilio.voice.CallException;
@@ -38,9 +39,7 @@ public class IncomingCallService extends FirebaseMessagingService implements Mes
 
     @Nullable
     static CallInvite getInvite(Intent intent) {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                ? intent.getParcelableExtra(EXTRA_CALL_INVITE, CallInvite.class)
-                : intent.getParcelableExtra(EXTRA_CALL_INVITE);
+        return IntentCompat.getParcelableExtra(intent, EXTRA_CALL_INVITE, CallInvite.class);
     }
 
     @Override
