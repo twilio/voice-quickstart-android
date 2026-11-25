@@ -142,7 +142,12 @@ public class CustomLoggerActivity extends AppCompatActivity {
         }
 
         registerForIncomingCalls();
-        handleIntent(getIntent());
+        // The original Intent is redelivered on process restore and when reopened from Recents,
+        // so only a fresh launch may act on its invite.
+        if (savedInstanceState == null
+                && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            handleIntent(getIntent());
+        }
         refreshLog();
     }
 
@@ -287,6 +292,9 @@ public class CustomLoggerActivity extends AppCompatActivity {
 
     /** Reads the end of the log file off the main thread and shows it. */
     private void refreshLog() {
+        if (executor.isShutdown()) {
+            return;
+        }
         executor.execute(
                 () -> {
                     final String text = readTail(logFile);
