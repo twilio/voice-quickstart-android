@@ -8,7 +8,7 @@ const server = new WebSocketServer({ port });
 server.on('connection', (socket) => {
   console.log('Client connected');
   socket.on('message', (line) => console.log(line.toString()));
-  socket.on('close', () => console.error('Client disconnected'));
+  socket.on('close', () => console.log('Client disconnected'));
 });
 
 console.log(`Listening on ws://localhost:${port}`);
@@ -26,5 +26,5 @@ if (process.env.NGROK_AUTHTOKEN) {
     console.error(`Could not open the ngrok tunnel: ${error.message}`);
   }
 } else {
-  console.error('NGROK_AUTHTOKEN is not set, so no tunnel was opened. Set it to get a public wss:// URL.');
+  console.log('NGROK_AUTHTOKEN is not set, so no tunnel was opened. Set it to get a public wss:// URL.');
 }

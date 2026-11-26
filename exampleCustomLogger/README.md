@@ -52,12 +52,12 @@ You need [Node.js](https://nodejs.org) 18 or later and a free [ngrok](https://ng
     npm install
     NGROK_AUTHTOKEN=<your authtoken> npm start
 
-The server prints each log line it receives as-is, and prints status messages (such as when a client connects) to stderr. It opens the tunnel and prints the URL to use:
+The server prints each log line it receives as-is, along with status messages such as when a client connects. It opens the tunnel and prints the URL to use:
 
     Tunnel open. Add this to local.properties:
       logServerUrl=wss://abc123.ngrok.app
 
-Without `NGROK_AUTHTOKEN` the server only listens locally on port 8080 (set `PORT` to change it).
+Without `NGROK_AUTHTOKEN` the server only listens locally on port 8080 (set `PORT` to change it), but the app can't connect to it. Android blocks cleartext `ws://` traffic by default, so the app needs the `wss://` tunnel URL.
 
 #### 2. Build the app with the URL
 
