@@ -239,6 +239,7 @@ public class CustomLoggerActivity extends AppCompatActivity {
                 new ConnectOptions.Builder(accessToken).params(params).build();
         activeCall = Voice.connect(this, connectOptions, callListener());
         callButton.setEnabled(false);
+        hangupButton.setVisibility(View.VISIBLE);
     }
 
     private Call.Listener callListener() {
